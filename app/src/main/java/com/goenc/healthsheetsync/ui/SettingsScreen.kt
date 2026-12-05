@@ -95,37 +95,35 @@ internal fun SettingsScreen(
             fontWeight = FontWeight.Bold,
         )
     }
+    OutlinedButton(
+        onClick = onRefresh,
+        enabled = !state.isLoading,
+        shape = CircleShape,
+        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
+    ) {
+        Text(if (state.isLoading) "読み込み中" else "データ更新")
+    }
+    ChatGptConsultationButton(labResultsState, state, birthDate)
     HealthProfileSettings(state, birthDate, onSaveManualRecord) { date ->
         birthDateStore.save(date)
         birthDate = date
     }
-    ChatGptConsultationButton(labResultsState, state, birthDate)
     ChartAxisSettingsSection(chartAxisRanges, onSaveChartAxisRange)
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = onShareCsvToDrive,
-                enabled = !state.isLoading,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppPrimary,
-                    contentColor = Color.White,
-                ),
-                modifier = Modifier.defaultMinSize(minWidth = 128.dp, minHeight = 52.dp),
-            ) {
-                Text("Drive保存")
-            }
-            OutlinedButton(
-                onClick = onRefresh,
-                enabled = !state.isLoading,
-                shape = CircleShape,
-                modifier = Modifier.defaultMinSize(minWidth = 128.dp, minHeight = 52.dp),
-            ) {
-                Text(if (state.isLoading) "読み込み中" else "データ更新")
-            }
+        Button(
+            onClick = onShareCsvToDrive,
+            enabled = !state.isLoading,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = AppPrimary,
+                contentColor = Color.White,
+            ),
+            modifier = Modifier.defaultMinSize(minWidth = 128.dp, minHeight = 52.dp),
+        ) {
+            Text("Drive保存")
         }
         csvShareStatus?.let { status ->
             Text(
