@@ -1,0 +1,61 @@
+package com.goenc.healthsheetsync.export
+
+import com.goenc.healthsheetsync.data.BodyCompositionMeasurement
+import com.goenc.healthsheetsync.data.BodyCompositionValue
+import com.goenc.healthsheetsync.data.LabResult
+import com.goenc.healthsheetsync.data.LabResultsUiState
+import com.goenc.healthsheetsync.health.DebugWeightRecord
+import com.goenc.healthsheetsync.health.HealthDebugUiState
+import com.goenc.healthsheetsync.health.ManualHealthRecord
+import com.goenc.healthsheetsync.health.ManualRecordType
+import java.time.LocalDate
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HealthConsultationTextTest {
+    @Test
+    fun includesOlderResultsAndOriginalValuesWithDates() {
+        val olderDate = LocalDate.parse("2020-01-02")
+        val recentDate = LocalDate.parse("2026-11-05")
+        val measuredAt = recentDate.atTime(8, 30)
+        val lab = LabResultsUiState(
+            records = listOf(
+                LabResult(recentDate, "検査B", "陰性"),
+                LabResult(olderDate, "検査A", "<0.05", "mg/dL", "0.1–0.3", "L"),
+            ),
+            bodyMeasurements = listOf(
+                BodyCompositionMeasurement(targetDate = olderDate, values = listOf(BodyCompositionValue("bmi", "22.01", ""))),
+            ),
+        )
+        val health = HealthDebugUiState(
+            manualRecords = listOf(
+                ManualHealthRecord("active", ManualRecordType.BloodPressure, measuredAt, "121/81 mmHg", null),
+                ManualHealthRecord("invalid", ManualRecordType.BloodPressure, measuredAt, "180/99 mmHg", measuredAt),
+            ),
+            weightRecords = listOf(DebugWeightRecord(measuredAt, recentDate, "朝", 71.25, "record-id", "test", "test")),
+        )
+
+        val text = buildHealthConsultationText(lab, health)
+
+        val olderLine = "2020-01-02 | 検査A | <0.05 mg/dL | 基準範囲 0.1–0.3 | 判定 L"
+        val recentLine = "2026-11-05 | 検査B | 陰性"
+        assertTrue(text.startsWith(HEALTH_CONSULTATION_MESSAGE))
+        assertTrue(olderLine in text && recentLine in text && text.indexOf(olderLine) < text.indexOf(recentLine))
+        assertTrue("2020-01-02 | BMI 22.01" in text)
+        assertTrue("2026-11-05T08:30 | 血圧 | 121/81 mmHg" in text)
+        assertTrue("2026-11-05 | 2026-11-05T08:30 | 71.25 kg" in text)
+        assertFalse("180/99" in text)
+        assertFalse("record-id" in text)
+    }
+
+    @Test
+    fun invalidatedRecordsAloneDoNotEnableSharing() {
+        val time = LocalDate.parse("2026-11-05").atStartOfDay()
+        val health = HealthDebugUiState(
+            manualRecords = listOf(ManualHealthRecord("invalid", ManualRecordType.Height, time, "170 cm", time)),
+        )
+
+        assertFalse(hasHealthConsultationRecords(LabResultsUiState(), health))
+    }
+}

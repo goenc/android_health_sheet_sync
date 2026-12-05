@@ -87,6 +87,7 @@ internal fun SettingsScreen(
             fontWeight = FontWeight.Bold,
         )
     }
+    ChatGptConsultationButton(labResultsState, state)
     ChartAxisSettingsSection(chartAxisRanges, onSaveChartAxisRange)
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
