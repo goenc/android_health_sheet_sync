@@ -3,6 +3,8 @@ package com.goenc.healthsheetsync.export
 import com.goenc.healthsheetsync.data.BODY_COMPOSITION_METRICS
 import com.goenc.healthsheetsync.data.LabResultsUiState
 import com.goenc.healthsheetsync.health.HealthDebugUiState
+import com.goenc.healthsheetsync.health.NAVY_MALE_BODY_FAT_ADJUSTMENT_PERCENT
+import java.time.LocalDate
 
 internal const val HEALTH_CONSULTATION_MESSAGE =
     "これが検査結果と健康記録です。内容を受け取ったことだけ伝えてください。詳細はこの会話で後から質問します。"
@@ -12,8 +14,23 @@ internal fun hasHealthConsultationRecords(lab: LabResultsUiState, health: Health
         health.glucoseRecords.isNotEmpty() || health.stepDailyRecords.isNotEmpty() ||
         health.manualRecords.any { it.invalidatedAt == null }
 
-internal fun buildHealthConsultationText(lab: LabResultsUiState, health: HealthDebugUiState): String = buildString {
+internal fun buildHealthConsultationText(
+    lab: LabResultsUiState,
+    health: HealthDebugUiState,
+    exportDate: LocalDate = LocalDate.now(),
+): String = buildString {
     appendLine(HEALTH_CONSULTATION_MESSAGE)
+    appendLine()
+
+    val heightCm = health.dailyBodySettings
+        .filter { !it.targetDate.isAfter(exportDate) }
+        .maxWithOrNull(compareBy({ it.targetDate }, { it.updatedAt }))
+        ?.heightCm
+    val adjustment = NAVY_MALE_BODY_FAT_ADJUSTMENT_PERCENT.toBigDecimal().stripTrailingZeros().toPlainString()
+    appendLine("[身長と仮推定体脂肪率]")
+    appendLine("身長（${exportDate}時点） ${heightCm?.let { "$it cm" } ?: "記録なし"}")
+    appendLine("身長・腹囲（ウエスト）・首回りを使い、男性用の米海軍式（ネイビー法）で体脂肪率を推定しています。")
+    appendLine("推定誤差を見込んで結果に $adjustment パーセントポイントを加えた値が、アプリに表示される仮推定体脂肪率です。")
     appendLine()
 
     appendConsultationSection("検査結果", lab.records.sortedBy { it.targetDate }) { result ->

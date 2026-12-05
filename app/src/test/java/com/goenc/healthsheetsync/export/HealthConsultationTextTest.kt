@@ -4,6 +4,7 @@ import com.goenc.healthsheetsync.data.BodyCompositionMeasurement
 import com.goenc.healthsheetsync.data.BodyCompositionValue
 import com.goenc.healthsheetsync.data.LabResult
 import com.goenc.healthsheetsync.data.LabResultsUiState
+import com.goenc.healthsheetsync.health.DailyBodySetting
 import com.goenc.healthsheetsync.health.DebugWeightRecord
 import com.goenc.healthsheetsync.health.HealthDebugUiState
 import com.goenc.healthsheetsync.health.ManualHealthRecord
@@ -47,6 +48,25 @@ class HealthConsultationTextTest {
         assertTrue("2026-11-05 | 2026-11-05T08:30 | 71.25 kg" in text)
         assertFalse("180/99" in text)
         assertFalse("record-id" in text)
+    }
+
+    @Test
+    fun reportsTheEffectiveHeightAndNavyAdjustment() {
+        val exportDate = LocalDate.of(2026, 11, 5)
+        val future = exportDate.plusDays(1)
+        val health = HealthDebugUiState(dailyBodySettings = listOf(
+            DailyBodySetting(future, 180.0, 1600, future.atStartOfDay()),
+            DailyBodySetting(exportDate, 170.5, 1600, exportDate.atTime(9, 0)),
+            DailyBodySetting(exportDate, 169.0, 1600, exportDate.atStartOfDay()),
+        ))
+
+        val text = buildHealthConsultationText(LabResultsUiState(), health, exportDate)
+
+        assertTrue("身長（2026-11-05時点） 170.5 cm" in text)
+        assertTrue("身長・腹囲（ウエスト）・首回り" in text)
+        assertTrue("米海軍式（ネイビー法）" in text)
+        assertTrue("3 パーセントポイントを加えた値が、アプリに表示される仮推定体脂肪率" in text)
+        assertFalse("180.0 cm" in text)
     }
 
     @Test
