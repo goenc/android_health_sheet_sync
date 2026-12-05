@@ -70,6 +70,23 @@ class HealthConsultationTextTest {
     }
 
     @Test
+    fun exportsBirthDateAndAgeAsOfTheExportDate() {
+        val birthDate = LocalDate.of(1980, 8, 15)
+        val lab = LabResultsUiState()
+        val health = HealthDebugUiState()
+        val birthday = LocalDate.of(2026, 8, 15)
+
+        val beforeBirthday = buildHealthConsultationText(lab, health, birthday.minusDays(1), birthDate)
+        val onBirthday = buildHealthConsultationText(lab, health, birthday, birthDate)
+
+        assertTrue(hasHealthConsultationRecords(lab, health, birthDate))
+        assertTrue("生年月日 1980-08-15" in beforeBirthday)
+        assertTrue("年齢（2026-08-14時点） 45 歳" in beforeBirthday)
+        assertTrue("年齢（2026-08-15時点） 46 歳" in onBirthday)
+        assertFalse("生年月日" in buildHealthConsultationText(lab, health, birthday))
+    }
+
+    @Test
     fun invalidatedRecordsAloneDoNotEnableSharing() {
         val time = LocalDate.parse("2026-11-05").atStartOfDay()
         val health = HealthDebugUiState(

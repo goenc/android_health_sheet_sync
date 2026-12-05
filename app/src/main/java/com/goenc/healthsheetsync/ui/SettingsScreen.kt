@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,6 +36,8 @@ import com.goenc.healthsheetsync.data.WeightMovingAverageMode
 import com.goenc.healthsheetsync.data.LabResultsUiState
 import com.goenc.healthsheetsync.data.ChartAxisRange
 import com.goenc.healthsheetsync.data.ChartMetric
+import com.goenc.healthsheetsync.data.BirthDateSettingsStore
+import com.goenc.healthsheetsync.data.ManualRecordSaveResult
 import com.goenc.healthsheetsync.health.DebugA1cDaily
 import com.goenc.healthsheetsync.health.DebugGlucoseRecord
 import com.goenc.healthsheetsync.health.DebugStepDaily
@@ -44,6 +47,7 @@ import com.goenc.healthsheetsync.health.DailyEnergySnapshot
 import com.goenc.healthsheetsync.health.BasalMetabolicRateHistory
 import com.goenc.healthsheetsync.health.HealthDebugUiState
 import com.goenc.healthsheetsync.health.ManualHealthRecord
+import com.goenc.healthsheetsync.health.ManualHealthRecordDraft
 import com.goenc.healthsheetsync.health.ManualRecordType
 import java.time.LocalDate
 import java.time.ZoneId
@@ -64,6 +68,7 @@ internal fun SettingsScreen(
     isSpreadsheetUploading: Boolean,
     basalMetabolicRate: Int,
     onSaveBasalMetabolicRate: (Int, (String?) -> Unit) -> Unit,
+    onSaveManualRecord: (ManualHealthRecordDraft, (ManualRecordSaveResult) -> Unit) -> Unit,
     weightMovingAverageMode: WeightMovingAverageMode,
     onSaveWeightMovingAverageMode: (WeightMovingAverageMode, (String?) -> Unit) -> Unit,
     dailyEnergySnapshots: List<DailyEnergySnapshot>,
@@ -74,6 +79,9 @@ internal fun SettingsScreen(
 ) {
     var selectedRecordList by remember { mutableStateOf<RecordListType?>(null) }
     var weightMovingAverageError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val birthDateStore = remember(context) { BirthDateSettingsStore(context) }
+    var birthDate by remember(birthDateStore) { mutableStateOf(birthDateStore.load()) }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -87,7 +95,11 @@ internal fun SettingsScreen(
             fontWeight = FontWeight.Bold,
         )
     }
-    ChatGptConsultationButton(labResultsState, state)
+    HealthProfileSettings(state, birthDate, onSaveManualRecord) { date ->
+        birthDateStore.save(date)
+        birthDate = date
+    }
+    ChatGptConsultationButton(labResultsState, state, birthDate)
     ChartAxisSettingsSection(chartAxisRanges, onSaveChartAxisRange)
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),

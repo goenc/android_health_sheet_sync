@@ -289,6 +289,7 @@ internal fun HealthDebugScreen(
                             isSpreadsheetUploading = isSpreadsheetUploading,
                             basalMetabolicRate = basalMetabolicRate,
                             onSaveBasalMetabolicRate = onSaveBasalMetabolicRate,
+                            onSaveManualRecord = onSaveManualRecord,
                             weightMovingAverageMode = weightMovingAverageMode,
                             onSaveWeightMovingAverageMode = onSaveWeightMovingAverageMode,
                             onBack = { showSettings = false },

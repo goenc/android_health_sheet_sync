@@ -35,3 +35,8 @@ object BodySettingHistory {
         }
     }
 }
+
+internal fun List<DailyBodySetting>.heightOn(date: LocalDate): Double? =
+    filter { !it.targetDate.isAfter(date) }
+        .maxWithOrNull(compareBy({ it.targetDate }, { it.updatedAt }))
+        ?.heightCm
